@@ -202,3 +202,22 @@ select:focus {
   background: #9a4421;
 }
 .step.last-step.done .label { font-size: clamp(1.8rem, 7vw, 2.3rem); font-weight: 700; }
+
+/* Spinner shown inside the button only */
+.cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+}
+.spin {
+  width: 20px;
+  height: 20px;
+  border: 3px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}

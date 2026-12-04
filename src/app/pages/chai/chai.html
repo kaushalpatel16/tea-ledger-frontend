@@ -38,7 +38,11 @@
           <p class="err">{{ error() }}</p>
         }
         <button class="cta" type="submit" [disabled]="submitting()">
-          {{ submitting() ? 'Moklai rahyu che…' : 'ચા મંગાવો' }}
+          @if (submitting()) {
+            <span class="spin" aria-label="Moklai rahyu che"></span>
+          } @else {
+            ચા મંગાવો
+          }
         </button>
       </form>
     } @else {

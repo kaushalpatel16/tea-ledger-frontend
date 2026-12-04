@@ -1,7 +1,8 @@
 import { Component, OnDestroy, computed, inject, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { environment } from '../../../environments/environment';
+import { SKIP_LOADER } from '../../services/loader.interceptor';
 
 type ChaiStatus = 'requested' | 'brewing' | 'arrived';
 
@@ -32,6 +33,8 @@ export class Chai implements OnDestroy {
   private http = inject(HttpClient);
   private base = `${environment.apiBase}/chai-requests`;
   private timer: ReturnType<typeof setInterval> | null = null;
+  // This public page never uses the full-page loader; the button shows its own spinner.
+  private ctx = new HttpContext().set(SKIP_LOADER, true);
 
   readonly steps = STEPS;
 
@@ -56,7 +59,7 @@ export class Chai implements OnDestroy {
       this.loading.set(false);
       return;
     }
-    this.http.get<ChaiRequest>(`${this.base}/${saved}`).subscribe({
+    this.http.get<ChaiRequest>(`${this.base}/${saved}`, { context: this.ctx }).subscribe({
       next: (r) => {
         this.request.set(r);
         this.loading.set(false);
@@ -79,7 +82,7 @@ export class Chai implements OnDestroy {
     this.submitting.set(true);
     this.error.set('');
     this.http
-      .post<ChaiRequest>(this.base, { name })
+      .post<ChaiRequest>(this.base, { name }, { context: this.ctx })
       .subscribe({
         next: (r) => {
           localStorage.setItem(STORAGE_KEY, r.id);
@@ -114,7 +117,7 @@ export class Chai implements OnDestroy {
     this.timer = setInterval(() => {
       const r = this.request();
       if (!r) return;
-      this.http.get<ChaiRequest>(`${this.base}/${r.id}`).subscribe({
+      this.http.get<ChaiRequest>(`${this.base}/${r.id}`, { context: this.ctx }).subscribe({
         next: (fresh) => {
           this.request.set(fresh);
           if (fresh.status === 'arrived') this.stopPolling();
