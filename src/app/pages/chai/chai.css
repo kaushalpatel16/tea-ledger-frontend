@@ -151,8 +151,9 @@ select:focus {
   gap: 18px;
   min-height: 92px;
 }
+/* Same height for every step => identical spacing between dots; the trailing gap is pulled back. */
 .step.last-step {
-  min-height: 56px;
+  margin-bottom: -36px;
 }
 .step:not(.last-step)::after {
   content: '';
@@ -247,4 +248,11 @@ select:focus {
 .cta.ghost:hover:not(:disabled) {
   background: #a9532b;
   color: #fff;
+}
+
+.timeline + .chai-hint {
+  margin-top: 60px;
+}
+.timeline + .cta.ghost {
+  margin-top: 56px;
 }

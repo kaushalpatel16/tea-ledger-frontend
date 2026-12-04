@@ -40,7 +40,7 @@ export class Chai implements OnDestroy {
 
   /** This visitor's own request. */
   request = signal<ChaiRequest | null>(null);
-  /** Someone else's request that is already brewing: blocks new requests. */
+  /** An open request (requested or brewing) from someone else: blocks new requests. */
   blocker = signal<ChaiRequest | null>(null);
   loading = signal(true);
   submitting = signal(false);
@@ -103,6 +103,23 @@ export class Chai implements OnDestroy {
     if (this.submitting()) return;
     this.submitting.set(true);
     this.error.set('');
+    // Reload first: if a request is already open, show its latest status instead of adding another.
+    this.http.get<ChaiRequest | null>(`${this.base}/current`, { context: this.ctx }).subscribe({
+      next: (open) => {
+        if (open) {
+          this.blocker.set(open);
+          this.submitting.set(false);
+          this.startPolling();
+        } else {
+          this.create(name);
+        }
+      },
+      // If the check itself fails, the server still refuses duplicates (409) below.
+      error: () => this.create(name),
+    });
+  }
+
+  private create(name: string) {
     this.http.post<ChaiRequest>(this.base, { name }, { context: this.ctx }).subscribe({
       next: (r) => {
         localStorage.setItem(STORAGE_KEY, r.id);
@@ -112,7 +129,7 @@ export class Chai implements OnDestroy {
         this.startPolling();
       },
       error: (err) => {
-        // 409: someone else's chai is already brewing.
+        // 409: another request is already open.
         if (err.status === 409 && err.error?.request) {
           this.blocker.set(err.error.request);
           this.startPolling();
