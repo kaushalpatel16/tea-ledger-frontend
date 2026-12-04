@@ -9,6 +9,12 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/login/login').then((m) => m.Login),
   },
   {
+    // Public: anyone can request chai without signing in.
+    path: 'chai',
+    title: 'Chai request · Tea Mitra',
+    loadComponent: () => import('./pages/chai/chai').then((m) => m.Chai),
+  },
+  {
     path: '',
     component: Shell,
     canActivate: [authGuard],

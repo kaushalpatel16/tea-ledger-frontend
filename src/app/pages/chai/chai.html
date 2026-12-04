@@ -1,0 +1,65 @@
+<main class="chai">
+  <h1 class="chai-title">Chai mangavo</h1>
+
+  @if (loading()) {
+    <p class="chai-hint">Load thai rahyu che…</p>
+  } @else {
+    <!-- Hero card -->
+    <section class="chai-hero">
+      <svg class="glass" viewBox="0 0 120 130" aria-hidden="true">
+        <g class="steam" fill="none" stroke="#fff" stroke-linecap="round" stroke-width="3" opacity=".6">
+          <path d="M48 24c-6-8 6-12 0-22" />
+          <path d="M66 26c-6-8 6-12 0-22" />
+        </g>
+        <path d="M22 42h76l-8 74a8 8 0 0 1-8 7H38a8 8 0 0 1-8-7z" fill="#fff" fill-opacity=".35" stroke="#fff" stroke-opacity=".8" stroke-width="2" />
+        <path d="M25 52h70l-6.5 62a7 7 0 0 1-7 6H38.5a7 7 0 0 1-7-6z" fill="#c98b5a" />
+        <path d="M25 52h70l-1 9H26z" fill="#e6b88d" />
+        <path d="M44 62l4 52M60 62v58M76 62l-4 52" stroke="#fff" stroke-opacity=".28" stroke-width="2" />
+        <path d="M6 112l30-14" stroke="#8a4b26" stroke-width="7" stroke-linecap="round" />
+        <circle cx="14" cy="118" r="5" fill="#8d9b52" />
+        <path d="M22 124l4-8 8 4-4 8z" fill="#5b3a21" />
+      </svg>
+      <div class="hero-text">
+        <h2>{{ request()?.chaiType || 'Masala chai' }}</h2>
+        <p>1 cup</p>
+        @if (request()) {
+          <p class="for">{{ request()!.name }} mate</p>
+        }
+      </div>
+    </section>
+
+    @if (!request()) {
+      <form class="chai-form" (ngSubmit)="submit()">
+        <label>
+          <span>Tamaru naam</span>
+          <input name="name" [(ngModel)]="name" maxlength="60" placeholder="તમારું નામ" autocomplete="given-name" required />
+        </label>
+        @if (error()) {
+          <p class="err">{{ error() }}</p>
+        }
+        <button class="cta" type="submit" [disabled]="submitting()">
+          {{ submitting() ? 'Moklai rahyu che…' : 'ચા મંગાવો' }}
+        </button>
+      </form>
+    } @else {
+      <!-- Status timeline -->
+      <ol class="timeline" aria-label="Chai status">
+        @for (s of steps; track s.key; let i = $index; let last = $last) {
+          <li [class]="'step ' + stepState(i)" [class.last-step]="last">
+            <span class="dot">
+              @if (stepState(i) !== 'todo') {
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              }
+            </span>
+            <span class="label">{{ s.label }}</span>
+          </li>
+        }
+      </ol>
+      @if (request()!.status === 'arrived') {
+        <button class="cta ghost" type="button" (click)="newRequest()">Biji chai mangavo</button>
+      } @else {
+        <p class="chai-hint">Aa page potey update thase. Khullu rakhjo.</p>
+      }
+    }
+  }
+</main>

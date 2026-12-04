@@ -1,0 +1,204 @@
+:host {
+  display: block;
+  min-height: 100vh;
+  background: #faeee5;
+  color: #2b1308;
+  font-family: 'Fraunces', 'Source Serif 4', Georgia, serif;
+}
+.chai {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 40px 22px 56px;
+}
+.chai-title {
+  font-size: clamp(2.4rem, 9vw, 3.4rem);
+  font-weight: 700;
+  line-height: 1.05;
+  margin: 8px 0 28px;
+  letter-spacing: -0.01em;
+}
+.chai-hint {
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 0.9rem;
+  color: #8a6a58;
+  text-align: center;
+  margin-top: 28px;
+}
+
+/* Hero card */
+.chai-hero {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  background: #e9b9a3;
+  border-radius: 28px;
+  padding: 24px 22px;
+}
+.glass {
+  width: 120px;
+  flex: none;
+  filter: drop-shadow(0 8px 10px rgba(90, 40, 20, 0.2));
+}
+.steam path {
+  animation: steam 3s ease-in-out infinite;
+}
+.steam path:nth-child(2) {
+  animation-delay: 1.2s;
+}
+@keyframes steam {
+  0%, 100% { transform: translateY(0); opacity: 0.2; }
+  50% { transform: translateY(-4px); opacity: 0.7; }
+}
+.hero-text h2 {
+  margin: 0 0 6px;
+  font-size: clamp(1.6rem, 6vw, 2.1rem);
+  line-height: 1.1;
+}
+.hero-text p {
+  margin: 0;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 1rem;
+  color: #4a2a1a;
+}
+.hero-text .for {
+  margin-top: 6px;
+  font-size: 0.88rem;
+  opacity: 0.75;
+}
+
+/* Form */
+.chai-form {
+  margin-top: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  font-family: 'Inter', system-ui, sans-serif;
+}
+.chai-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+.chai-form label span {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #7a4d36;
+}
+.row {
+  display: flex;
+  gap: 12px;
+}
+.narrow {
+  flex: 0 0 90px !important;
+}
+input,
+select {
+  font: inherit;
+  font-family: 'Inter', 'Noto Sans Gujarati', system-ui, sans-serif;
+  font-size: 1rem;
+  padding: 13px 14px;
+  border-radius: 14px;
+  border: 1.5px solid #e2c7b6;
+  background: #fff8f3;
+  color: #2b1308;
+  outline: none;
+  width: 100%;
+}
+input:focus,
+select:focus {
+  border-color: #b5582e;
+  box-shadow: 0 0 0 3px rgba(181, 88, 46, 0.18);
+}
+.err {
+  margin: 0;
+  color: #b3261e;
+  font-size: 0.9rem;
+}
+.cta {
+  font-family: 'Inter', 'Noto Sans Gujarati', system-ui, sans-serif;
+  font-size: 1.05rem;
+  font-weight: 600;
+  border: 0;
+  border-radius: 16px;
+  padding: 15px 20px;
+  background: #a9532b;
+  color: #fff;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.2s ease;
+}
+.cta:hover:not(:disabled) { background: #96461f; }
+.cta:active:not(:disabled) { transform: scale(0.98); }
+.cta:disabled { opacity: 0.6; cursor: default; }
+.cta.ghost {
+  display: block;
+  margin: 34px auto 0;
+  background: transparent;
+  color: #a9532b;
+  border: 2px solid #a9532b;
+}
+
+/* Timeline */
+.timeline {
+  list-style: none;
+  margin: 38px 0 0;
+  padding: 0 0 0 10px;
+}
+.step {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  min-height: 100px;
+}
+.step.last-step {
+  min-height: 0;
+}
+.step:not(.last-step)::after {
+  content: '';
+  position: absolute;
+  left: 21px;
+  top: 52px;
+  height: calc(100% - 44px);
+  width: 4px;
+  border-radius: 2px;
+  background: #e2c7b6;
+}
+.step.done:not(.last-step)::after {
+  background: #b5582e;
+}
+.dot {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #b5582e;
+  transition: background 0.3s ease, transform 0.3s ease;
+}
+.dot svg { width: 24px; height: 24px; }
+.step.todo .dot {
+  background: transparent;
+  border: 3px solid #e2c7b6;
+}
+.step.current .dot {
+  animation: pulse 1.6s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(181, 88, 46, 0.45); }
+  50% { box-shadow: 0 0 0 10px rgba(181, 88, 46, 0); }
+}
+.label {
+  font-size: clamp(1.3rem, 5.2vw, 1.7rem);
+  line-height: 1.2;
+  font-weight: 600;
+}
+.step.todo .label { color: #b9a193; }
+.step.last-step.done .dot {
+  width: 56px;
+  height: 56px;
+  margin-left: -5px;
+  background: #9a4421;
+}
+.step.last-step.done .label { font-size: clamp(1.8rem, 7vw, 2.3rem); font-weight: 700; }
