@@ -38,25 +38,32 @@ export class Chai implements OnDestroy {
 
   readonly steps = STEPS;
 
+  /** This visitor's own request. */
   request = signal<ChaiRequest | null>(null);
+  /** Someone else's request that is already brewing: blocks new requests. */
+  blocker = signal<ChaiRequest | null>(null);
   loading = signal(true);
   submitting = signal(false);
   error = signal('');
 
   name = '';
 
-  // Index of the furthest step reached (-1 when no request yet).
+  /** The request whose status the timeline shows. */
+  shown = computed(() => this.request() ?? this.blocker());
+
+  // Index of the furthest step reached (-1 when nothing to show).
   reached = computed(() => {
-    const r = this.request();
+    const r = this.shown();
     return r ? STEPS.findIndex((s) => s.key === r.status) : -1;
   });
 
   constructor() {
-    const saved = localStorage.getItem(STORAGE_KEY);
     const savedName = localStorage.getItem('tm_chai_name');
     if (savedName) this.name = savedName;
+
+    const saved = localStorage.getItem(STORAGE_KEY);
     if (!saved) {
-      this.loading.set(false);
+      this.checkBlocker(true);
       return;
     }
     this.http.get<ChaiRequest>(`${this.base}/${saved}`, { context: this.ctx }).subscribe({
@@ -67,7 +74,22 @@ export class Chai implements OnDestroy {
       },
       error: () => {
         localStorage.removeItem(STORAGE_KEY);
-        this.loading.set(false);
+        this.checkBlocker(true);
+      },
+    });
+  }
+
+  /** Is someone else's chai already on its way? */
+  private checkBlocker(initial = false) {
+    this.http.get<ChaiRequest | null>(`${this.base}/current`, { context: this.ctx }).subscribe({
+      next: (r) => {
+        this.blocker.set(r);
+        if (initial) this.loading.set(false);
+        if (r) this.startPolling();
+        else this.stopPolling();
+      },
+      error: () => {
+        if (initial) this.loading.set(false);
       },
     });
   }
@@ -81,27 +103,32 @@ export class Chai implements OnDestroy {
     if (this.submitting()) return;
     this.submitting.set(true);
     this.error.set('');
-    this.http
-      .post<ChaiRequest>(this.base, { name }, { context: this.ctx })
-      .subscribe({
-        next: (r) => {
-          localStorage.setItem(STORAGE_KEY, r.id);
-          localStorage.setItem('tm_chai_name', name);
-          this.request.set(r);
-          this.submitting.set(false);
+    this.http.post<ChaiRequest>(this.base, { name }, { context: this.ctx }).subscribe({
+      next: (r) => {
+        localStorage.setItem(STORAGE_KEY, r.id);
+        localStorage.setItem('tm_chai_name', name);
+        this.request.set(r);
+        this.submitting.set(false);
+        this.startPolling();
+      },
+      error: (err) => {
+        // 409: someone else's chai is already brewing.
+        if (err.status === 409 && err.error?.request) {
+          this.blocker.set(err.error.request);
           this.startPolling();
-        },
-        error: (err) => {
+        } else {
           this.error.set(err?.error?.error || 'Request moklaai nahi. Pachi try karo.');
-          this.submitting.set(false);
-        },
-      });
+        }
+        this.submitting.set(false);
+      },
+    });
   }
 
   newRequest() {
     this.stopPolling();
     localStorage.removeItem(STORAGE_KEY);
     this.request.set(null);
+    this.checkBlocker();
   }
 
   stepState(i: number): 'done' | 'current' | 'todo' {
@@ -115,15 +142,19 @@ export class Chai implements OnDestroy {
     this.stopPolling();
     if (this.request()?.status === 'arrived') return;
     this.timer = setInterval(() => {
-      const r = this.request();
-      if (!r) return;
-      this.http.get<ChaiRequest>(`${this.base}/${r.id}`, { context: this.ctx }).subscribe({
-        next: (fresh) => {
-          this.request.set(fresh);
-          if (fresh.status === 'arrived') this.stopPolling();
-        },
-        error: () => {},
-      });
+      const own = this.request();
+      if (own) {
+        this.http.get<ChaiRequest>(`${this.base}/${own.id}`, { context: this.ctx }).subscribe({
+          next: (fresh) => {
+            this.request.set(fresh);
+            if (fresh.status === 'arrived') this.stopPolling();
+          },
+          error: () => {},
+        });
+      } else {
+        // Waiting on someone else's chai: once it has arrived the form comes back.
+        this.checkBlocker();
+      }
     }, 5000);
   }
 

@@ -21,14 +21,10 @@
       </svg>
       <div class="hero-text">
         <h2>{{ request()?.chaiType || 'Masala chai' }}</h2>
-        <p>1 cup</p>
-        @if (request()) {
-          <p class="for">{{ request()!.name }} mate</p>
-        }
       </div>
     </section>
 
-    @if (!request()) {
+    @if (!shown()) {
       <form class="chai-form" (ngSubmit)="submit()">
         <label>
           <span>Tamaru naam</span>
@@ -46,6 +42,9 @@
         </button>
       </form>
     } @else {
+      @if (blocker() && !request()) {
+        <p class="blocked" role="status">{{ blocker()!.name }} Pela j kay didhu che</p>
+      }
       <!-- Status timeline -->
       <ol class="timeline" aria-label="Chai status">
         @for (s of steps; track s.key; let i = $index; let last = $last) {
@@ -59,9 +58,9 @@
           </li>
         }
       </ol>
-      @if (request()!.status === 'arrived') {
+      @if (request()?.status === 'arrived') {
         <button class="cta ghost" type="button" (click)="newRequest()">Biji chai mangavo</button>
-      } @else {
+      } @else if (request()) {
         <p class="chai-hint">Aa page potey update thase. Khullu rakhjo.</p>
       }
     }
