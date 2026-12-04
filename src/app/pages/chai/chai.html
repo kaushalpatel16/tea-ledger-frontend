@@ -62,6 +62,23 @@
         <button class="cta ghost" type="button" (click)="newRequest()">Biji chai mangavo</button>
       } @else if (request()) {
         <p class="chai-hint">Aa page potey update thase. Khullu rakhjo.</p>
+        @if (canRemind()) {
+          <button class="cta remind" type="button" (click)="remind()" [disabled]="reminding()">
+            @if (reminding()) {
+              <span class="spin" aria-label="Moklai rahyu che"></span>
+            } @else {
+              Pachu yaad aapavo
+            }
+          </button>
+        } @else if (request()!.remindedAt) {
+          <p class="reminded" role="status">
+            Pachu yaad aapavi didhu che
+            <span>{{ request()!.remindedAt | date: 'h:mm a' }}</span>
+          </p>
+        }
+        @if (error()) {
+          <p class="err center">{{ error() }}</p>
+        }
       }
     }
   }

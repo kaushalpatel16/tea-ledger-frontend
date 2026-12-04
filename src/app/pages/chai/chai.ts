@@ -1,4 +1,5 @@
 import { Component, OnDestroy, computed, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { HttpClient, HttpContext } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { environment } from '../../../environments/environment';
@@ -13,7 +14,11 @@ interface ChaiRequest {
   cups: number;
   sugar: string;
   status: ChaiStatus;
+  createdAt?: string;
+  remindedAt?: string | null;
 }
+
+const REMIND_AFTER_MS = 30 * 60 * 1000;
 
 const STORAGE_KEY = 'tm_chai_request_id';
 const STEPS: { key: ChaiStatus; label: string }[] = [
@@ -25,7 +30,7 @@ const STEPS: { key: ChaiStatus; label: string }[] = [
 /** Public page (no login): ask for chai by name and follow its status. */
 @Component({
   selector: 'tl-chai',
-  imports: [FormsModule],
+  imports: [FormsModule, DatePipe],
   templateUrl: './chai.html',
   styleUrl: './chai.css',
 })
@@ -43,6 +48,9 @@ export class Chai implements OnDestroy {
   /** An open request (requested or brewing) from someone else: blocks new requests. */
   blocker = signal<ChaiRequest | null>(null);
   loading = signal(true);
+  reminding = signal(false);
+  /** Ticks so the reminder button appears by itself once 30 minutes have passed. */
+  now = signal(Date.now());
   submitting = signal(false);
   error = signal('');
 
@@ -55,6 +63,13 @@ export class Chai implements OnDestroy {
   reached = computed(() => {
     const r = this.shown();
     return r ? STEPS.findIndex((s) => s.key === r.status) : -1;
+  });
+
+  /** Own request, still not arrived, 30+ minutes old, and not reminded yet. */
+  canRemind = computed(() => {
+    const r = this.request();
+    if (!r || r.status === 'arrived' || r.remindedAt || !r.createdAt) return false;
+    return this.now() - new Date(r.createdAt).getTime() >= REMIND_AFTER_MS;
   });
 
   constructor() {
@@ -141,6 +156,25 @@ export class Chai implements OnDestroy {
     });
   }
 
+  remind() {
+    const r = this.request();
+    if (!r || this.reminding()) return;
+    this.reminding.set(true);
+    this.error.set('');
+    this.http.post<ChaiRequest>(`${this.base}/${r.id}/remind`, {}, { context: this.ctx }).subscribe({
+      next: (fresh) => {
+        this.request.set(fresh);
+        this.reminding.set(false);
+      },
+      error: (err) => {
+        // 409: already reminded (e.g. from another tab) -> just show that state.
+        if (err.status === 409 && err.error?.request) this.request.set(err.error.request);
+        else this.error.set(err?.error?.error || 'Yaad aapavi shakya nahi. Pachi try karo.');
+        this.reminding.set(false);
+      },
+    });
+  }
+
   newRequest() {
     this.stopPolling();
     localStorage.removeItem(STORAGE_KEY);
@@ -159,6 +193,7 @@ export class Chai implements OnDestroy {
     this.stopPolling();
     if (this.request()?.status === 'arrived') return;
     this.timer = setInterval(() => {
+      this.now.set(Date.now());
       const own = this.request();
       if (own) {
         this.http.get<ChaiRequest>(`${this.base}/${own.id}`, { context: this.ctx }).subscribe({
